@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.WebDriverWait;
 import java.awt.Robot;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
@@ -17,14 +16,12 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.URL;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class WordTest {
 
     private WindowsDriver driver;
-//    private WebDriverWait wait;
 
     private final String EXPECTED_TEXT = "Данный документ создан автоматически для проверки функционала продукта";
     private final String FILE_PATH = System.getProperty("user.dir") + "\\TC01.docx";
@@ -53,12 +50,12 @@ public class WordTest {
 
         log("Запуск MS Word по пути: " + WORD_PATH);
         driver = new WindowsDriver(new URL("http://127.0.0.1:4723/"), options);
-//        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         log("Сессия Appium успешно создана.");
     }
 
     @Test
     public void testCreateAndSaveWordDocument() throws Exception {
+        Robot robot = new Robot();
         // 2. Создание нового документа
         try {
             log("Поиск кнопки 'Новый документ'");
@@ -76,31 +73,66 @@ public class WordTest {
         documentArea.sendKeys(EXPECTED_TEXT);
         log("Текст успешно введён.");
 
-        // 4. Сохранение документа
-        log("Вызов окна сохранения через F12.");
-        documentArea.sendKeys(Keys.F12);
+        // 4. Сохранение документа через CTRL+S
+        log("Нажатие CTRL+S для сохранения файла.");
+        documentArea.sendKeys(Keys.chord(Keys.CONTROL, "s"));
+
+
+        robot.keyPress(KeyEvent.VK_TAB);
+        robot.keyRelease(KeyEvent.VK_TAB);
+        robot.keyPress(KeyEvent.VK_TAB);
+        robot.keyRelease(KeyEvent.VK_TAB);
+        robot.keyPress(KeyEvent.VK_TAB);
+        robot.keyRelease(KeyEvent.VK_TAB);
+        robot.keyPress(KeyEvent.VK_ENTER);
+        robot.keyRelease(KeyEvent.VK_ENTER);
+
+        log("Прокрутка списка вниз до 'Другие места'.");
+        robot.keyPress(KeyEvent.VK_END);
+        robot.keyRelease(KeyEvent.VK_END);
+        Thread.sleep(500);
+        robot.keyPress(KeyEvent.VK_ENTER);
+        robot.keyRelease(KeyEvent.VK_ENTER);
         Thread.sleep(2000);
 
-        log("Подготовка пути к файлу в буфере обмена: " + FILE_PATH);
+        log("Поиск и нажатие кнопки 'Обзор'.");
+        try {
+            // В этом окне кнопка "Обзор" обычно имеет Name "Обзор"
+            WebElement browseBtn = driver.findElement(io.appium.java_client.AppiumBy.name("Обзор"));
+            browseBtn.click();
+        } catch (Exception e) {
+            log("Кнопка 'Обзор' не найдена.");
+            driver.quit();
+            log("Тест завершён с ошибкой.");
+        }
+        Thread.sleep(2000);
+
+
+        log("Вставка полного пути: " + FILE_PATH);
         StringSelection stringSelection = new StringSelection(FILE_PATH);
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(stringSelection, null);
 
-        log("Использование Robot для вставки пути и сохранения.");
-        Robot robot = new Robot();
-
-        // Вставляем путь (Ctrl + V)
+        // Вставка пути через Ctrl+V
         robot.keyPress(KeyEvent.VK_CONTROL);
         robot.keyPress(KeyEvent.VK_V);
         robot.keyRelease(KeyEvent.VK_V);
         robot.keyRelease(KeyEvent.VK_CONTROL);
-        log("Путь вставлен в поле имени файла.");
+        Thread.sleep(1000);
 
-        Thread.sleep(500);
-
-        // Нажимаем Enter
+        // Нажатие Сохранить
         robot.keyPress(KeyEvent.VK_ENTER);
         robot.keyRelease(KeyEvent.VK_ENTER);
-        log("Нажата клавиша ENTER. Ожидание записи файла на диск.");
+        log("Файл сохранён.");
+
+        Thread.sleep(2000);
+
+        // ШАГ 5: Закрыть документ
+        log("Закрытие документа через ALT+F4.");
+        Thread.sleep(1000); // Короткая пауза, чтобы Word успел завершить процесс записи
+        robot.keyPress(KeyEvent.VK_ALT);
+        robot.keyPress(KeyEvent.VK_F4);
+        robot.keyRelease(KeyEvent.VK_F4);
+        robot.keyRelease(KeyEvent.VK_ALT);
 
         Thread.sleep(3000);
 
